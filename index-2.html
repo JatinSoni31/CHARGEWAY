@@ -1,0 +1,155 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>ChargeWay</title>
+<meta name="claude:search" content="ChargeWay is a demo EV charging and station finder app. Filter sample stations on an illustrated map, book a slot, make a simulated payment and watch a charging session. Green mobile app design with a dark charging screen.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+/* One phone-width column: scrolling screen, fixed tab bar */
+:root{--bg:#f5f8f6;--card:#fff;--ink:#0f1f1a;--muted:#55655f;--line:#dfe7e3;--brand:#047857;--on:#fff;--soft:#e3f6ec;--lime:#b6f36b;--night:#0b1f18;--warn:#a14e06;--warnsoft:#fff2dc;--map:#e6eee9;--road:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1512;--card:#15211d;--ink:#eef5f1;--muted:#9db0a8;--line:#2a3b34;--brand:#34d399;--on:#06130e;--soft:#153328;--warn:#fbbf6a;--warnsoft:#3a2a12;--map:#17251f;--road:#2b3d35;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1512;--card:#15211d;--ink:#eef5f1;--muted:#9db0a8;--line:#2a3b34;--brand:#34d399;--on:#06130e;--soft:#153328;--warn:#fbbf6a;--warnsoft:#3a2a12;--map:#17251f;--road:#2b3d35;color-scheme:dark}
+html,body{height:100%}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 Poppins,system-ui,sans-serif}
+#app{max-width:440px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+main{flex:1;overflow-y:auto;min-height:0;padding-block:16px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
+main>*{flex-shrink:0}
+h1{font-size:24px;line-height:1.3;margin:0}h2{font-size:16px;margin:8px 0 0}p{margin:0}
+.muted{color:var(--muted)}.center{text-align:center}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.primary{background:var(--brand);border-color:var(--brand);color:var(--on);font-weight:600;padding:14px}
+.outline{border-color:var(--brand);color:var(--brand);font-weight:600;padding:13px}
+.bottom{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-top:12px}
+.row{display:flex;gap:8px;align-items:center}.wrap{flex-wrap:wrap}.between{justify-content:space-between}.grow{flex:1;min-width:0}
+.chip{border-radius:20px;padding:6px 14px;font-size:12px;font-weight:600}
+[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.station{display:flex;gap:12px;text-align:left;width:100%}
+.ic{width:46px;height:46px;border-radius:14px;background:var(--soft);color:var(--brand);display:grid;place-items:center;flex:none;font-size:22px}
+.ok{color:var(--brand);font-weight:600}.busy{color:var(--warn);font-weight:600}
+input{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+label input{font-size:14px;color:var(--ink)}
+.logo{width:84px;height:84px;border-radius:26px;background:var(--lime);color:#0b1f18;display:grid;place-items:center;font-size:44px;margin:24px auto 0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.tiles>*{background:var(--soft);border-radius:14px;padding:10px 4px;min-width:0}
+.tiles b{display:block;font-size:17px}.tiles span{font-size:11px;color:var(--muted)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:0}dt{color:var(--muted)}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+svg.map{width:100%;border-radius:18px;background:var(--map);display:block}
+.pin{cursor:pointer}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card);padding-block:8px}
+nav button{flex:1;border:0;background:none;font-size:12px;color:var(--muted);padding:6px}
+nav button[aria-current="page"]{color:var(--brand);font-weight:700}
+.ring{width:220px;height:220px;border-radius:50%;margin:8px auto;display:grid;place-items:center;background:conic-gradient(var(--brand) calc(var(--p)*1%),var(--line) 0)}
+.ring>div{width:188px;height:188px;border-radius:50%;background:var(--bg);display:grid;place-content:center;text-align:center}
+.ring b{font-size:46px;font-variant-numeric:tabular-nums}
+.demo{font-size:11px;text-align:center;color:var(--muted)}
+</style>
+<div id="app"><main id="view"></main><nav id="nav" hidden></nav></div>
+<script>
+const ST=[
+{id:1,n:'GreenVolt Hub',a:'Connaught Place',km:1.2,kw:60,c:'CCS2',p:18,free:2,total:4,r:4.6,x:80,y:55,v:4},
+{id:2,n:'EcoCharge Point',a:'Karol Bagh',km:2.5,kw:22,c:'Type 2',p:15,free:1,total:2,r:4.3,x:265,y:70,v:4},
+{id:3,n:'PowerPark Station',a:'Mandi House',km:3.8,kw:30,c:'CCS2',p:17,free:0,total:3,r:4.1,x:130,y:145,v:4},
+{id:4,n:'ScootCharge Corner',a:'Janpath',km:0.8,kw:3,c:'15A socket',p:10,free:3,total:6,r:4.4,x:290,y:150,v:2}];
+const FEE=20,KWH4=12,KWH2=2;
+let S={name:'',veh:4,filters:{},q:'',hist:[],wallet:500};
+try{Object.assign(S,JSON.parse(localStorage.getItem('cw')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('cw',JSON.stringify(S))}catch(e){}};
+let route='start',step=0,cur=ST[0],bk={day:0,time:0,pay:'UPI',plate:''},ses=null,timer=null,stack=[];
+const V=document.getElementById('view'),N=document.getElementById('nav');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rs=n=>'₹'+(Math.round(n*100)/100).toLocaleString('en-IN');
+const days=[0,1,2].map(i=>{const d=new Date();d.setDate(d.getDate()+i);return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})});
+function times(){const d=new Date();if(bk.day===0){d.setMinutes(d.getMinutes()<30?30:60,0,0)}else d.setHours(9,0,0,0);
+ return [0,1,2].map(i=>new Date(+d+i*18e5).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}))}
+const kwh=()=>cur.v===2?KWH2:KWH4;
+const total=()=>kwh()*cur.p+FEE;
+function go(r,back){if(!back&&r!==route)stack.push(route);route=r;render();V.scrollTop=0}
+function back(){go(stack.pop()||'home',true)}
+const head=t=>`<div class="row"><button data-act="back" aria-label="Back">‹</button><h1 style="font-size:18px">${t}</h1></div>`;
+const chip=(label,on,act,val)=>`<button class="chip" aria-pressed="${on}" data-act="${act}" data-v="${val}">${label}</button>`;
+function list(){let l=ST.filter(s=>s.v===S.veh);const f=S.filters,q=S.q.toLowerCase();
+ if(route==='search'){l=ST.filter(s=>(!f.free||s.free)&&(!f.fast||s.kw>=30)&&(!f.ccs||s.c==='CCS2')&&(!f.cheap||s.p<20)&&(s.n+s.a).toLowerCase().includes(q))}
+ return l.sort((a,b)=>a.km-b.km)}
+function card(s){return `<button class="card station" data-act="open" data-v="${s.id}"><span class="ic">⚡</span><span class="grow"><b>${s.n}</b><br><span class="muted">${s.km} km • ${s.kw} kW • ${s.c}</span><br><span class="row between"><span class="${s.free?'ok':'busy'}">${s.free?s.free+' of '+s.total+' free':'All busy'}</span><b>${rs(s.p)}/kWh</b></span></span></button>`}
+function map(l){return `<svg class="map" viewBox="0 0 360 200" role="group" aria-label="Illustrated map of sample stations">
+<path d="M0 65H360M0 160H360M105 0V200M235 0V200" stroke="var(--road)" stroke-width="13" fill="none"/>
+<rect x="130" y="85" width="80" height="50" rx="10" fill="var(--soft)"/><circle cx="180" cy="110" r="8" fill="#2563eb" stroke="#fff" stroke-width="3"/>
+${l.map(s=>`<g class="pin" tabindex="0" role="button" aria-label="${s.n}" data-act="open" data-v="${s.id}"><circle cx="${s.x}" cy="${s.y}" r="18" fill="${s.free?'#047857':'#a14e06'}" stroke="#fff" stroke-width="3"/><text x="${s.x}" y="${s.y+6}" text-anchor="middle" font-size="17" fill="#fff">⚡</text></g>`).join('')}</svg>`}
+const results=()=>{const l=list();return map(l)+(l.length?l.map(card).join(''):'<p class="card center muted">No stations match. Turn off a filter or change your search.</p>')};
+
+const views={
+start(){const o=[['Find stations near you','See chargers with availability, speed and price.'],['Book your slot','Reserve a charger before you arrive.'],['Track every charge','Watch battery, energy and cost as you charge.']][step];
+ return `<div class="logo">⚡</div><h1 class="center" style="font-size:32px">ChargeWay</h1><div class="card center" style="margin-top:24px;padding:28px 16px"><h2>${o[0]}</h2><p class="muted">${o[1]}</p><p class="ok">${[0,1,2].map(i=>i===step?'●':'○').join(' ')}</p></div>
+ <div class="bottom"><button class="primary" data-act="next">${step<2?'Next':'Get started'}</button>${step<2?'<button data-act="skip">Skip</button>':''}</div>`},
+login(){return `<div class="logo">⚡</div><h1 class="center">Welcome</h1><p class="center muted">This is a demo, so no password or account is needed.</p>
+ <label for="name">Your first name<input id="name" maxlength="20" autocomplete="off" placeholder="e.g. Jatin" value="${esc(S.name)}"></label>
+ <div class="bottom"><button class="primary" data-act="login">Start exploring</button></div>`},
+home(){return `<div class="row between"><div class="grow"><h1>Hello, ${esc(S.name||'driver')}</h1><p class="muted">Sample stations in New Delhi</p></div><button data-act="tab" data-v="profile" aria-label="Profile">👤</button></div>
+ <div class="row wrap">${chip('Four wheeler',S.veh===4,'veh',4)}${chip('Two wheeler',S.veh===2,'veh',2)}</div>${results()}`},
+search(){const f=S.filters;return `<h1>Find a charger</h1><input id="q" aria-label="Search stations" placeholder="Search by station or area" value="${esc(S.q)}">
+ <div class="row wrap">${[['free','Available now'],['fast','Fast (30 kW+)'],['ccs','CCS2'],['cheap','Under ₹20']].map(([k,t])=>chip(t,!!f[k],'filter',k)).join('')}</div><div id="res" style="display:flex;flex-direction:column;gap:12px">${results()}</div>`},
+station(){const s=cur;return `${head('Station details')}<div class="card" style="background:#0b1f18;color:#fff"><h1>${s.n}</h1><p>${s.a}, New Delhi • ${s.km} km</p><p style="color:#b6f36b">★ ${s.r} • Open 24 hours</p></div>
+ <div class="tiles"><div><b>${s.kw} kW</b><span>Speed</span></div><div><b style="font-size:14px">${s.c}</b><span>Connector</span></div><div><b>${rs(s.p)}</b><span>per kWh</span></div></div>
+ <h2>Chargers</h2><div class="row wrap">${Array.from({length:s.total},(_,i)=>`<span class="card ${i<s.free?'ok':'busy'}">A${i+1} ${i<s.free?'Free':'In use'}</span>`).join('')}</div>
+ <h2>Reviews (sample)</h2><div class="card"><b>Aman ★★★★★</b><br>Easy to find and the charger worked well.</div><div class="card"><b>Priya ★★★★☆</b><br>Short wait in the evening.</div>
+ <div class="bottom"><button class="primary" data-act="book" ${s.free?'':'disabled style="opacity:.5"'}>${s.free?'Book now':'No charger free right now'}</button></div>`},
+booking(){const t=times();return `${head('Book a slot')}<div class="card"><b>${cur.n}</b><br><span class="muted">Charger A1 • ${cur.c}</span></div>
+ <label for="plate">Vehicle number<input id="plate" maxlength="14" autocomplete="off" placeholder="DL 01 AB 1234" value="${esc(bk.plate)}"></label>
+ <h2>Date</h2><div class="row wrap">${days.map((d,i)=>chip(d,bk.day===i,'day',i)).join('')}</div><h2>Time</h2><div class="row wrap">${t.map((d,i)=>chip(d,bk.time===i,'time',i)).join('')}</div>
+ <dl class="card"><dt>Energy (${kwh()} kWh)</dt><dd>${rs(kwh()*cur.p)}</dd><dt>Booking fee</dt><dd>${rs(FEE)}</dd><dt>Estimated total</dt><dd>${rs(total())}</dd></dl><p id="err" class="busy" role="alert"></p>
+ <div class="bottom"><button class="primary" data-act="topay">Continue to payment</button></div>`},
+payment(){return `${head('Payment')}<p class="card busy" style="background:var(--warnsoft)">Demo payment. No money moves.</p>
+ <div class="row wrap">${['UPI','Card','Wallet'].map(p=>chip(p,bk.pay===p,'pay',p)).join('')}</div>${bk.pay==='Wallet'?`<p class="muted">Demo wallet balance: ${rs(S.wallet)}</p>`:''}
+ <dl class="card"><dt>Amount</dt><dd>${rs(total())}</dd><dt>Method</dt><dd>${bk.pay}</dd></dl><p id="err" class="busy" role="alert"></p>
+ <div class="bottom"><button class="primary" data-act="paid">Simulate payment of ${rs(total())}</button></div>`},
+booked(){return `<div class="logo">✓</div><h1 class="center">Slot booked</h1><dl class="card"><dt>Station</dt><dd>${cur.n}</dd><dt>Slot</dt><dd>${days[bk.day]}, ${times()[bk.time]}</dd><dt>Vehicle</dt><dd>${esc(bk.plate)}</dd><dt>Paid (demo)</dt><dd>${rs(total())}</dd></dl>
+ <div class="bottom"><button class="primary" data-act="start">Start charging</button><p class="demo">In this demo you can start right away.</p></div>`},
+charging(){return `<h1 class="center">Charging</h1><p class="center muted">${cur.n} • Charger A1</p><div class="ring" id="ring" style="--p:32"><div><b id="pct">32%</b><span class="muted">Battery</span></div></div>
+ <div class="tiles"><div><b id="en">0</b><span>kWh added</span></div><div><b>${cur.kw} kW</b><span>Charger</span></div><div><b id="cost">₹0</b><span>Energy cost</span></div></div><p class="demo">Sped up for the demo.</p>
+ <div class="bottom"><button class="primary" data-act="stop">Stop charging</button></div>`},
+done(){const h=S.hist[0];return `<div class="logo">⚡</div><h1 class="center">Charging complete</h1><dl class="card"><dt>Station</dt><dd>${h.n}</dd><dt>Energy</dt><dd>${h.e} kWh</dd><dt>Energy cost</dt><dd>${rs(h.cost-FEE)}</dd><dt>Booking fee</dt><dd>${rs(FEE)}</dd><dt>Final total</dt><dd>${rs(h.cost)}</dd>${h.refund>0?`<dt>Refund (demo)</dt><dd>${rs(h.refund)}</dd>`:''}</dl>
+ <div class="bottom"><button class="primary" data-act="tab" data-v="profile">View history</button><button class="outline" data-act="tab" data-v="home">Back to home</button></div>`},
+profile(){return `<h1>${esc(S.name||'Driver')}</h1><dl class="card"><dt>Demo wallet</dt><dd>${rs(S.wallet)}</dd><dt>Sessions</dt><dd>${S.hist.length}</dd></dl><h2>Charging history</h2>
+ ${S.hist.length?S.hist.map(h=>`<div class="card row between"><span class="grow"><b>${h.n}</b><br><span class="muted">${h.d} • ${h.e} kWh</span></span><b>${rs(h.cost)}</b></div>`).join(''):'<p class="card muted">No sessions yet. Book a charger and your receipt will appear here.</p>'}
+ <div class="bottom"><button class="outline" data-act="logout">Log out and clear demo data</button></div>`}};
+
+function render(){V.innerHTML=views[route]();
+ const tabs=['home','search','profile'];N.hidden=!tabs.includes(route);
+ N.innerHTML=tabs.map(t=>`<button data-act="tab" data-v="${t}" ${t===route?'aria-current="page"':''}>${{home:'⌂ Home',search:'⌕ Search',profile:'👤 Profile'}[t]}</button>`).join('')}
+function tick(){ses.i=Math.min(ses.i+1,40);const f=ses.i/40,e=kwh()*f,p=Math.round(32+30*f);
+ document.getElementById('ring').style.setProperty('--p',p);document.getElementById('pct').textContent=p+'%';
+ document.getElementById('en').textContent=e.toFixed(1);document.getElementById('cost').textContent=rs(e*cur.p);
+ if(ses.i===40)finish()}
+function finish(){clearInterval(timer);const e=Math.round(kwh()*ses.i/40*10)/10,cost=Math.round((e*cur.p+FEE)*100)/100,refund=Math.round((total()-cost)*100)/100;
+ if(bk.pay==='Wallet')S.wallet+=refund;
+ S.hist.unshift({n:cur.n,d:days[0],e,cost,refund});save();ses=null;stack=[];go('done',true)}
+
+const acts={
+back,
+next(){if(step<2){step++;render()}else go('login')},
+skip(){go('login')},
+login(){S.name=document.getElementById('name').value.trim();save();stack=[];go('home',true)},
+tab(v){stack=[];go(v,true)},
+veh(v){S.veh=+v;save();render()},
+filter(v){S.filters[v]=!S.filters[v];save();render()},
+open(v){cur=ST.find(s=>s.id===+v);go('station')},
+book(){bk.day=0;bk.time=0;go('booking')},
+day(v){bk.day=+v;render()},time(v){bk.time=+v;render()},pay(v){bk.pay=v;render()},
+topay(){bk.plate=document.getElementById('plate').value.trim().toUpperCase();if(!bk.plate){document.getElementById('err').textContent='Enter your vehicle number to continue.';return}go('payment')},
+paid(){if(bk.pay==='Wallet'){if(S.wallet<total()){document.getElementById('err').textContent='Not enough wallet balance. Choose UPI or Card.';return}S.wallet-=total();save()}stack=[];go('booked',true)},
+start(){ses={i:0};go('charging',true);timer=setInterval(tick,400)},
+stop(){finish()},
+logout(){S={name:'',veh:4,filters:{},q:'',hist:[],wallet:500};save();step=0;stack=[];go('start',true)}};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t&&!t.disabled)acts[t.dataset.act](t.dataset.v)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList.contains('pin')){e.preventDefault();acts.open(e.target.dataset.v)}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;save();document.getElementById('res').innerHTML=results()}if(e.target.id==='plate')bk.plate=e.target.value});
+if(S.name)route='home';
+render();
+</script>
